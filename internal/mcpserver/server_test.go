@@ -1,7 +1,6 @@
 package mcpserver
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"net/http"
@@ -350,25 +349,25 @@ func TestServeStreamableHTTP(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	var logBuf bytes.Buffer
+	logCh := make(chan string, 4)
 	errCh := make(chan error, 1)
 	go func() {
-		errCh <- Serve(ctx, cfg, &logBuf)
+		errCh <- Serve(ctx, cfg, chanWriter(logCh))
 	}()
 
-	// Wait briefly for Serve to log its bound URL.
 	var endpoint string
-	deadline := time.Now().Add(3 * time.Second)
-	for time.Now().Before(deadline) {
-		line := logBuf.String()
+	select {
+	case line := <-logCh:
 		if idx := strings.Index(line, "http://"); idx >= 0 {
 			endpoint = strings.TrimSpace(line[idx:])
-			break
 		}
-		time.Sleep(10 * time.Millisecond)
+	case err := <-errCh:
+		t.Fatalf("Serve exited before logging endpoint: %v", err)
+	case <-time.After(3 * time.Second):
+		t.Fatal("Serve did not log listen URL in time")
 	}
 	if endpoint == "" {
-		t.Fatalf("Serve did not log listen URL in time; log=%q", logBuf.String())
+		t.Fatal("Serve logged empty endpoint URL")
 	}
 
 	c := mcp.NewClient(&mcp.Implementation{Name: "http-client", Version: "0.1.0"}, nil)
@@ -393,4 +392,11 @@ func TestServeStreamableHTTP(t *testing.T) {
 	if err := <-errCh; err != nil {
 		t.Fatalf("Serve returned error on shutdown: %v", err)
 	}
+}
+
+type chanWriter chan string
+
+func (w chanWriter) Write(p []byte) (int, error) {
+	w <- string(p)
+	return len(p), nil
 }
