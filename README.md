@@ -49,36 +49,78 @@ go build -o mi-mcp.exe .\cmd\mi-mcp
 
 ## Quickstart
 
-1. Generate a starter `mi-mcp.yaml` and `.env.example`:
+### 1. Initialize a starter config
 
-   ```sh
-   mi-mcp init
-   ```
+Generate a starter `mi-mcp.yaml` and `.env.example` in the current directory (or pass `--config path/to/mi-mcp.yaml`):
 
-2. Edit `mi-mcp.yaml` (or use `mi-mcp add` interactively to append a REST or GraphQL API):
+```sh
+mi-mcp init
+```
 
-   ```sh
-   mi-mcp add
-   ```
+- `mi-mcp.yaml` includes default `server` settings (`stdio` transport, `127.0.0.1:8080/mcp` HTTP defaults, `32768`-byte response cap) and a sample `example` REST API.
+- `.env.example` documents the `${ENV_VAR}` placeholders referenced in `mi-mcp.yaml` (such as `EXAMPLE_API_TOKEN`).
+- Existing files are never overwritten unless you pass `--force`.
 
-3. Export the environment variables referenced in your config (for example `EXAMPLE_API_TOKEN`) and validate before running:
+### 2. Connect your REST or GraphQL API
 
-   ```sh
-   export EXAMPLE_API_TOKEN="your-token"
-   mi-mcp validate
-   ```
+You can either use the interactive generator or edit `mi-mcp.yaml` directly:
 
-4. Start the MCP server:
+- **Option A — Interactive wizard (`mi-mcp add`):**
 
-   ```sh
-   # Default: stdio transport using ./mi-mcp.yaml
-   mi-mcp serve
+  ```sh
+  mi-mcp add
+  ```
 
-   # Or use Streamable HTTP transport
-   mi-mcp serve --transport streamable-http --listen 127.0.0.1:8080
-   ```
+  `mi-mcp add` reads your existing `mi-mcp.yaml` (keeping existing `${ENV_VAR}` placeholders intact, or creates a new file if missing) and prompts you step by step for:
+  1. **API details:** a unique API name (letters, digits, `_`, `-`), type (`rest` or `graphql`), and `base_url`.
+  2. **Authentication:** `none`, `api_key` (`header` or `query`), `bearer`, `basic`, or `oauth2` (`client_credentials`). Use `${ENV_VAR}` placeholders (e.g. `${GITHUB_TOKEN}`) when prompted so raw secrets are never written to disk.
+  3. **First tool or operation:**
+     - For **REST**: tool name, description, HTTP method, path (e.g. `/repos/{owner}/{repo}`), body encoding (`json` or `form` for non-`GET`/`HEAD`), and an optional loop to add typed parameters (`path`, `query`, `header`, or `body`).
+     - For **GraphQL**: operation name, description, `query` or `mutation`, GraphQL query string, and an optional loop to add typed variables.
 
-Running `mi-mcp` with no subcommand defaults to `mi-mcp serve`.
+  Before writing `mi-mcp.yaml`, `mi-mcp add` checks structural validity (for example, verifying that `{owner}` in `/repos/{owner}/{repo}` has a matching `in: path` parameter) without requiring your env vars to be exported yet. Each configured entry becomes an MCP tool named `<api>_<tool>` (for example, `github_get_repo`).
+
+- **Option B — Edit `mi-mcp.yaml` directly:**
+
+  Open `mi-mcp.yaml`, replace or remove the starter `example` API, and declare your APIs using [examples/mi-mcp.example.yaml](examples/mi-mcp.example.yaml) as a reference.
+
+### 3. Set environment variables and validate
+
+Export any `${ENV_VAR}` values referenced by your config (note: `mi-mcp` reads process environment variables, not `.env` files automatically; MCP clients can also inject these via their `"env"` block):
+
+```sh
+export EXAMPLE_API_TOKEN="your-token"
+mi-mcp validate
+```
+
+On Windows PowerShell:
+
+```powershell
+$env:EXAMPLE_API_TOKEN = "your-token"
+mi-mcp validate
+```
+
+`mi-mcp validate` checks strict YAML keys, schema rules, tool name uniqueness, and required `${ENV_VAR}` values without starting the server, printing a summary such as:
+
+```text
+Config valid (mi-mcp.yaml): 1 API(s), 1 tool(s)
+```
+
+### 4. Start the server
+
+```sh
+# Default: stdio transport using ./mi-mcp.yaml (same as running `mi-mcp` with no subcommand)
+mi-mcp serve
+
+# Custom config path
+mi-mcp serve --config /path/to/mi-mcp.yaml
+
+# Streamable HTTP transport (listens on http://127.0.0.1:8080/mcp by default)
+mi-mcp serve --transport streamable-http --listen 127.0.0.1:8080
+```
+
+- In **`stdio`** mode, MCP JSON-RPC traffic runs over `stdin`/`stdout` (normally launched directly by your MCP client, see [MCP Client Configuration](#mcp-client-configuration)).
+- In **`streamable-http`** mode, `mi-mcp` exposes a single Streamable HTTP endpoint (default `http://127.0.0.1:8080/mcp`) and logs the bound address to `stderr`.
 
 ## CLI Commands
 
