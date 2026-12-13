@@ -41,7 +41,7 @@ cd mi-mcp
 go build -o mi-mcp ./cmd/mi-mcp
 ```
 
-On Windows PowerShell:
+### On Windows PowerShell:
 
 ```powershell
 go build -o mi-mcp.exe .\cmd\mi-mcp
