@@ -2,7 +2,7 @@
 
 ## About
 
-**Mi MCP** (`mi-mcp`) is a single-binary, local [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server that lets you connect your own REST and GraphQL APIs into a personal MCP server using a declarative YAML file (`mi-mcp.yaml`). It compiles to a native executable with zero runtime dependencies—no Node.js, `npm`, or Python required.
+**Mi MCP** (`mi-mcp`) is a single-binary, local [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server that lets you connect your own REST and GraphQL APIs into a personal MCP server using a declarative YAML file (`mi-mcp.yaml`). It compiles to a native executable with zero runtime dependencies.
 
 ## Features
 
